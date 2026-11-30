@@ -54,15 +54,16 @@ var jsPsychMaskedTrial = (function (jspsych) {
     ctx.strokeStyle = env.fg;
   }
 
-  function fixation(ctx, env) {
+  function fixation(ctx, env, cfg) {
     ctx.beginPath();
-    ctx.arc(env.cx, env.cy, Math.max(2, 0.08 * env.ppd), 0, 2 * Math.PI);
+    ctx.arc(env.cx, env.cy, Math.max(2, (cfg.FIX_R || 0.08) * env.ppd), 0, 2 * Math.PI);
     ctx.fill();
   }
 
-  function cueArrow(ctx, env, angleDeg) {
+  function cueArrow(ctx, env, angleDeg, cfg) {
     const a = angleDeg * DEG;
-    const r0 = 0.2 * env.ppd, r1 = 0.9 * env.ppd, head = 0.25 * env.ppd;
+    const len = cfg.ARROW_LEN || 0.9;
+    const r0 = 0.2 * env.ppd, r1 = len * env.ppd, head = 0.28 * len * env.ppd;
     const ux = Math.cos(a), uy = -Math.sin(a);
     const tipX = env.cx + ux * r1, tipY = env.cy + uy * r1;
     ctx.lineWidth = Math.max(2, Math.round(0.08 * env.ppd));
@@ -134,8 +135,19 @@ var jsPsychMaskedTrial = (function (jspsych) {
 
   function renderPhase(ctx, env, spec, cfg, lay, maskOris, phase) {
     clear(ctx, env);
-    if (phase !== "post") fixation(ctx, env);
-    if (phase === "cue") cueArrow(ctx, env, lay.cueAngle);
+    if (phase !== "post") fixation(ctx, env, cfg);
+    if (phase === "cue") cueArrow(ctx, env, lay.cueAngle, cfg);
+    if (spec.hint) {   // instruction pictures only: dashed circle around the line that matters
+      const c = itemXY(env, lay.cueAngle, cfg.ECC);
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 0.75 * cfg.LINE_LEN * env.ppd, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (phase === "target") {
       drawArray(ctx, env, spec, cfg, lay);
       if (spec.mask_type === "dots") drawDots(ctx, env, cfg, lay, spec.cue_pos);
@@ -268,14 +280,15 @@ var jsPsychMaskedTrial = (function (jspsych) {
       };
 
       const keys = spec.keys;
-      const pas = ["1 = No experience", "2 = Brief glimpse", "3 = Almost clear experience", "4 = Clear experience"];
+      const pas = ["1   No experience (did not see it)", "2   Brief glimpse (saw something)",
+        "3   Almost clear", "4   Clear"];
 
       const askMain = () => {
         if (spec.mode === "direction") {
-          textScreen(ctx, env, ["Which way was the cued line tilted?",
+          textScreen(ctx, env, ["Which way was the line at the arrow tilted?", "",
             `${keys.left.toUpperCase()} = left        ${keys.right.toUpperCase()} = right`]);
         } else {
-          textScreen(ctx, env, ["Was the cued line tilted?",
+          textScreen(ctx, env, ["Was the line at the arrow tilted?", "",
             `${keys.yes.toUpperCase()} = tilted        ${keys.no.toUpperCase()} = not tilted`]);
         }
         const valid = spec.mode === "direction" ? [keys.left, keys.right] : [keys.yes, keys.no];
@@ -310,7 +323,7 @@ var jsPsychMaskedTrial = (function (jspsych) {
       };
 
       const askPAS = () => {
-        textScreen(ctx, env, ["How clearly did you see the cued line?", ...pas]);
+        textScreen(ctx, env, ["How clearly did you see that line?", "", ...pas]);
         if (spec.auto) {
           setTimeout(() => onPAS({ key: String(1 + Math.floor(Math.random() * 4)), rt: 0 }), 5);
           return;

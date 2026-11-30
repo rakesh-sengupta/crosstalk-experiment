@@ -184,34 +184,137 @@ const displayInfo = {
 const fullscreenOn = { type: jsPsychFullscreen, fullscreen_mode: true };
 
 // ============================================================ INSTRUCTIONS
-function instructions(kind) {
-  const k = () => STATE.keys;
-  const common = `
-    <p>Keep your eyes on the central dot throughout every trial.</p>
-    <p>An arrow will point to one of six lines around the dot. Do not move your eyes to it;
-    just pay attention to that location. The lines will flash very briefly and then be covered.</p>`;
+// Short pages, one idea each, with pictures drawn by the same code as the real trials.
+
+function illus(phase, o = {}) {
+  const c = document.createElement("canvas");
+  c.width = 640; c.height = 480;
+  // drawn larger than real size (longer, thicker lines) so the parts are easy to see
+  const big = Object.assign({}, CONFIG, { LINE_LEN: 1.7, LINE_W: 0.2, DOT_DIAM: 0.3, DOT_SQUARE: 2.0, ARROW_LEN: 2.4, FIX_R: 0.14,
+    FLANK_SP: { crowded: 2.3, spaced: 2.3 } });
+  jsPsychMaskedTrial.renderStatic(c, Object.assign({
+    cfg: big, ppd: 28, cue_pos: 1, crowding: "crowded", present: 1, tilt_dir: 1, tilt_deg: 20,
+    mask_type: "pattern",
+  }, o), phase);
+  return `<img class="illus" src="${c.toDataURL()}" alt="">`;
+}
+
+function key(k) { return `<span class="key">${k.toUpperCase()}</span>`; }
+
+function page(title, body) { return `<div class="page"><h2>${title}</h2>${body}</div>`; }
+
+function instructionPages(kind) {
+  const k = STATE.keys;
+  const isB = kind === "B";
+  const maskOpt = isB ? { mask_type: "dots" } : {};
+  const pages = [];
+
+  pages.push(page("What you will do",
+    `<p class="big">Lines will flash around a dot in the middle of the screen.</p>
+     <p class="big">You only need to look at <b>one</b> line: the one an arrow points to.</p>`));
+
+  pages.push(page("Step 1 — Look at the dot",
+    `${illus("fix")}
+     <p class="big">Keep your eyes on the dot <b>the whole time</b>.</p>
+     <p>Do not move your eyes during a trial, even when things appear around the dot.</p>`));
+
+  pages.push(page("Step 2 — An arrow points to one place",
+    `${illus("cue", { hint: true })}
+     <p class="big">The arrow points to where the important line will appear (circled here).</p>
+     <p>Keep your eyes on the dot. Just pay attention to that place.</p>`));
+
   if (kind === "titration") {
-    return {
-      type: jsPsychHtmlKeyboardResponse,
-      stimulus: () => `<div class="msg"><h3>Part 1</h3>${common}
-        <p>The line the arrow points to will always be tilted. Report <b>which way</b> it was tilted:</p>
-        <p><b>${k().left.toUpperCase()}</b> = tilted left &nbsp;&nbsp; <b>${k().right.toUpperCase()}</b> = tilted right</p>
-        <p>The tilt will get harder to see. If unsure, make your best guess.</p>
-        <p>Press SPACE to start.</p></div>`,
-      choices: TEST ? "NO_KEYS" : [" "], trial_duration: TEST ? 20 : null,
-    };
+    pages.push(page("Step 3 — The lines flash",
+      `<div class="pair"><div>${illus("target", { tilt_dir: -1, hint: true })}<p><b>Tilted left</b></p></div>
+       <div>${illus("target", { tilt_dir: 1, hint: true })}<p><b>Tilted right</b></p></div></div>
+       <p class="big">Only the circled line matters. It is always tilted, either left or right.</p>
+       <p>Ignore the other lines, including the two lines right next to it. (There is no circle in the real task.)</p>
+       <p>Here the tilt is large so you can see it. In the task it will get smaller and harder.</p>`));
+  } else {
+    pages.push(page("Step 3 — The lines flash",
+      `<div class="pair"><div>${illus("target", Object.assign({ hint: true }, maskOpt))}<p><b>Tilted</b></p></div>
+       <div>${illus("target", Object.assign({ present: 0, hint: true }, maskOpt))}<p><b>Not tilted</b> (straight)</p></div></div>
+       <p class="big">Only the circled line matters. Sometimes it is tilted, sometimes straight.</p>
+       <p>Ignore the other lines, including the two right next to it. (There is no circle in the real task.)</p>
+       <p>The lines flash for a very short time. Here the tilt is large; in the task it is smaller.</p>`));
   }
+
+  if (isB) {
+    pages.push(page("Step 4 — Four dots stay behind",
+      `${illus("trailing", maskOpt)}
+       <p class="big">After the lines disappear, four small dots may stay on the screen for a moment.</p>
+       <p>This is meant to make the task hard. If you are not sure, make your best guess.</p>`));
+  } else {
+    pages.push(page("Step 4 — A pattern covers the lines",
+      `${illus("mask")}
+       <p class="big">Right after the flash, a pattern of crossed lines covers everything.</p>
+       <p>This is meant to make the task hard. If you are not sure, make your best guess.</p>`));
+  }
+
+  if (kind === "titration") {
+    pages.push(page("Step 5 — Answer: which way?",
+      `<p class="big">Was the line at the arrow tilted left or right?</p>
+       <div class="keys"><div>${key(k.left)}<p>tilted <b>left</b></p></div><div>${key(k.right)}<p>tilted <b>right</b></p></div></div>
+       <p>Keep your fingers on these two keys. There is no time limit, but go with your first impression.</p>`));
+  } else {
+    pages.push(page("Step 5 — Answer: tilted or not?",
+      `<p class="big">Was the line at the arrow tilted?</p>
+       <div class="keys"><div>${key(k.yes)}<p><b>tilted</b></p></div><div>${key(k.no)}<p><b>not tilted</b></p></div></div>
+       <p>Keep your fingers on these two keys. There is no time limit, but go with your first impression.</p>`));
+    pages.push(page("Step 6 — How clearly did you see it?",
+      `<p class="big">Then press 1, 2, 3 or 4:</p>
+       <table class="pas">
+         <tr><td>${key("1")}</td><td><b>No experience</b> — I did not see the line at all</td></tr>
+         <tr><td>${key("2")}</td><td><b>Brief glimpse</b> — I saw something, but could not tell what</td></tr>
+         <tr><td>${key("3")}</td><td><b>Almost clear</b> — I think I saw it, but I am not completely sure</td></tr>
+         <tr><td>${key("4")}</td><td><b>Clear</b> — I saw the line clearly</td></tr>
+       </table>
+       <p>There are no right or wrong answers here. Just say how it looked to you.</p>`));
+  }
+
+  const nextStep = kind === "titration"
+    ? "First you will see two <b>slow</b> examples. Then the real trials start. They will become harder as you go — that is expected."
+    : "First you will see two <b>slow</b> examples. Then a few practice trials, with feedback (Correct / Incorrect).";
+  pages.push(page("Ready?",
+    `<p class="big">Remember: eyes on the dot, attention on the arrow's line.</p>
+     <p class="big">${nextStep}</p>
+     <p>If anything is unclear, ask the experimenter now.</p>`));
+  return pages;
+}
+
+function instructions(kind) {
+  if (TEST) return textScreen("instructions");
   return {
-    type: jsPsychHtmlKeyboardResponse,
-    stimulus: () => `<div class="msg"><h3>${kind === "A" ? "Main task" : "Session 2 task"}</h3>${common}
-      <p>On some trials the line the arrow points to is tilted; on others it is upright. Report whether it was tilted:</p>
-      <p><b>${k().yes.toUpperCase()}</b> = tilted &nbsp;&nbsp; <b>${k().no.toUpperCase()}</b> = not tilted</p>
-      <p>Then rate how clearly you saw that line, using keys 1–4:<br>
-      1 = No experience &nbsp; 2 = Brief glimpse &nbsp; 3 = Almost clear experience &nbsp; 4 = Clear experience</p>
-      <p>You will first do a few practice trials with feedback.</p>
-      <p>Press SPACE to start.</p></div>`,
-    choices: TEST ? "NO_KEYS" : [" "], trial_duration: TEST ? 20 : null,
+    type: jsPsychInstructions,
+    pages: () => instructionPages(kind),
+    show_clickable_nav: true,
+    key_forward: "ArrowRight",
+    key_backward: "ArrowLeft",
+    button_label_next: "Next",
+    button_label_previous: "Back",
   };
+}
+
+// Slow example trials: same display, but each step lasts long enough to see.
+function demoTrials(kind) {
+  const intro = textScreen(`<p class="big">Slow example</p>
+    <p>This is what one trial looks like, slowed down. You can answer as usual.</p>
+    <p>Press SPACE to watch.</p>`);
+  const mk = (present, n) => ({
+    ...maskedTrial(() => {
+      const isB = kind === "B";
+      const s = baseSpec({
+        block: "demo", mode: kind === "titration" ? "direction" : "yesno",
+        mask_type: isB ? "dots" : "pattern", soa_ms: isB ? null : 1000, trailing_ms: isB ? 800 : null,
+        crowding: "spaced", present, tilt_deg: 20, ask_pas: kind !== "titration", feedback: true, trial_in_block: n,
+      });
+      s.frames.target = frames(600);
+      if (!isB) { s.frames.isi = frames(300); s.frames.mask = frames(800); }
+      return s;
+    }),
+  });
+  if (kind === "titration") return [intro, mk(1, 1), mk(1, 2)];
+  return [intro, mk(1, 1), mk(0, 2)];
 }
 
 // ============================================================ TITRATION
@@ -323,9 +426,11 @@ function chunk(arr, n) {
 
 // ============================================================ TIMELINES
 function session1() {
-  const tl = [instructions("titration")];
+  const tl = [instructions("titration"), ...demoTrials("titration"), textScreen("<p class=\"big\">Now the real trials begin.</p><p>The tilt will get smaller and harder to see. That is expected, so just make your best guess.</p><p>Press SPACE to start.</p>")];
   for (let i = 0; i < CONFIG.TITRATION_TRIALS; i++) tl.push(titrationTrial(i));
-  tl.push(titrationResult, tiltNote, instructions("A"), ...practiceA(CONFIG.PRACTICE_A),
+  tl.push(titrationResult, tiltNote, instructions("A"), ...demoTrials("A"),
+    textScreen("<p class=\"big\">Now some practice trials at normal speed, with feedback.</p><p>Press SPACE to start.</p>"),
+    ...practiceA(CONFIG.PRACTICE_A),
     textScreen("<p>Practice is over. From now on there is no feedback.</p><p>Press SPACE to start.</p>"));
   const runs = chunk(blockATrials(CONFIG.REPS_A), CONFIG.RUNS_A);
   runs.forEach((r, i) => {
@@ -339,11 +444,13 @@ function session2() {
   const tl = [];
   // Session 2 without a recorded tilt: run the titration first (logged as such).
   tl.push({
-    timeline: [instructions("titration"), ...Array.from({ length: CONFIG.TITRATION_TRIALS }, (_, i) => titrationTrial(i)),
+    timeline: [instructions("titration"), ...demoTrials("titration"), textScreen("<p class=\"big\">Now the real trials begin.</p><p>The tilt will get smaller and harder to see. That is expected, so just make your best guess.</p><p>Press SPACE to start.</p>"), ...Array.from({ length: CONFIG.TITRATION_TRIALS }, (_, i) => titrationTrial(i)),
       titrationResult, tiltNote],
     conditional_function: () => STATE.tilt === null,
   });
-  tl.push(instructions("B"), ...practiceB(CONFIG.PRACTICE_B),
+  tl.push(instructions("B"), ...demoTrials("B"),
+    textScreen("<p class=\"big\">Now some practice trials at normal speed, with feedback.</p><p>Press SPACE to start.</p>"),
+    ...practiceB(CONFIG.PRACTICE_B),
     textScreen("<p>Practice is over. From now on there is no feedback.</p><p>Press SPACE to start.</p>"));
   const runs = chunk(blockBTrials(CONFIG.REPS_B), CONFIG.RUNS_B);
   runs.forEach((r, i) => {

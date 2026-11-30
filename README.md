@@ -29,6 +29,10 @@ Everything runs offline: jsPsych 8.4 and the plugins are in `lib/`.
 
 **Note the tilt shown after the titration**; Session 2 needs it.
 
+## What participants see
+
+Each part starts with short instruction pages, one step per page, with pictures drawn by the same code as the trials (enlarged, with the relevant line circled). Participants move through them with **Next / Back** or the arrow keys, so the experimenter can go back over any step. Then come two **slow example trials** (target 600 ms, then mask), so participants see the sequence before it is fast, and finally practice with feedback. In the data, slow examples are marked `block = demo`; exclude them from analysis.
+
 ## What to set before data collection
 
 All settings are in `CONFIG` at the top of `experiment.js`.
