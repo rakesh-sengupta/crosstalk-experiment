@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cross-talk and recognition errors</title>
+  <script src="lib/jspsych.js"></script>
+  <script src="lib/plugin-html-keyboard-response.js"></script>
+  <script src="lib/plugin-fullscreen.js"></script>
+  <script src="lib/plugin-survey-html-form.js"></script>
+  <script src="lib/plugin-call-function.js"></script>
+  <script src="lib/plugin-instructions.js"></script>
+  <script src="plugin-masked-trial.js"></script>
+  <link rel="stylesheet" href="lib/jspsych.css">
+  <style>
+    html, body { background: #808080; margin: 0; }
+    .msg { max-width: 760px; margin: auto; font-size: 20px; line-height: 1.5; color: #111; }
+    .warn { color: #8b0000; font-weight: bold; }
+    .form label { display: block; margin: 10px 0; text-align: left; }
+    .form input, .form select { font-size: 18px; margin-left: 8px; }
+    .page { max-width: 900px; margin: auto; font-size: 19px; line-height: 1.45; color: #111; }
+    .page h2 { margin: 6px 0 10px; }
+    .big { font-size: 23px; }
+    .illus { width: 440px; border: 2px solid #555; border-radius: 6px; display: block; margin: 6px auto; }
+    .pair { display: flex; gap: 24px; justify-content: center; }
+    .pair .illus { width: 400px; }
+    .pair p { margin: 2px 0 0; }
+    .keys { display: flex; gap: 70px; justify-content: center; margin: 14px 0; }
+    .keys p { margin: 6px 0 0; font-size: 21px; }
+    .key { display: inline-block; min-width: 46px; padding: 6px 12px; font: bold 26px monospace;
+           background: #eee; border: 2px solid #333; border-bottom-width: 5px; border-radius: 7px; }
+    .pas { margin: 8px auto; text-align: left; font-size: 20px; }
+    .pas td { padding: 5px 10px; }
+    .jspsych-btn { font-size: 18px; padding: 8px 18px; }
+    .warnbox { border: 2px solid #8b0000; background: #f3e3e3; padding: 8px 14px; border-radius: 6px; text-align: left; }
+    .warnbox ul { margin: 4px 0; }
+    table.cal { margin: 8px auto; border-collapse: collapse; font-size: 18px; }
+    table.cal td, table.cal th { border: 1px solid #555; padding: 3px 14px; }
+  </style>
+</head>
+<body>
+  <script src="experiment.js"></script>
+</body>
+</html>
